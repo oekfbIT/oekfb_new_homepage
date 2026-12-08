@@ -72,6 +72,8 @@ export const ElementSperrenDesktop = (): JSX.Element => {
                     team_name: player.team_name,
                     team_image: player.team_image,
                     blockdate: player.blockdate,
+                    gameday: player.gameday,
+                    remaining_matches: player.remaining_matches,
                   }}
                 />
               </div>

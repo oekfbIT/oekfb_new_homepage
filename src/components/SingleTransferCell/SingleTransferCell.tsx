@@ -72,6 +72,8 @@ export const ElementSperrenDesktop = (): JSX.Element => {
                     team_name: player.team_name,
                     team_image: player.team_image,
                     blockdate: player.blockdate,
+                    gameday: player.gameday,
+                    remaining_matches: player.remaining_matches,
                   }}
                 />
               </div>
@@ -101,7 +103,9 @@ interface Props {
     player_image: string;
     team_name: string;
     team_image: string;
-    blockdate: string;
+    blockdate?: string;
+    gameday?: number;
+    remaining_matches?: number;
     player_sid: string;
     playerid: string;
     teamid: string;
@@ -186,11 +190,13 @@ export const SingleTransferCell = ({
 
       <div className="left-container">
         <p className="name-3">
-          <span className="text-wrapper-11">Gesperrt bis</span>
-          <span className="text-wrapper-12">
-            {" "}
-            {new Date(player.blockdate).toLocaleDateString()}
-          </span>
+          {player.gameday != null && <span className="text-wrapper-11">Gesperrt · Spieltag {player.gameday}</span>}
+          {player.remaining_matches != null && <span className="text-wrapper-12">
+            {player.gameday != null ? " · " : ""}Noch {player.remaining_matches} {player.remaining_matches === 1 ? "Spiel" : "Spiele"}
+          </span>}
+          {player.blockdate && <span className="text-wrapper-12">
+            {player.remaining_matches != null ? " · " : ""}Gesperrt bis {new Date(player.blockdate).toLocaleDateString("de-AT")}
+          </span>}
         </p>
       </div>
     </div>
@@ -205,7 +211,7 @@ SingleTransferCell.propTypes = {
     player_image: PropTypes.string.isRequired,
     team_name: PropTypes.string.isRequired,
     team_image: PropTypes.string.isRequired,
-    blockdate: PropTypes.string.isRequired,
+    blockdate: PropTypes.string,
     player_sid: PropTypes.string.isRequired,
     playerid: PropTypes.string.isRequired,
     teamid: PropTypes.string.isRequired,
