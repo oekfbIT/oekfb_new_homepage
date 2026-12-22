@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { MatchVeo } from "../MatchAnalysis/useMatchVeo";
 import { Lineups, findPlayer, matchMinute } from "../MatchAnalysis/analysisUtils";
 import PlayerAvatar from "../MatchAnalysis/PlayerChip";
-import { Clip, clipSource, typeIcon, typeLabels } from "./videoUtils";
+import { Clip, clipLabel, clipSource, typeIcon, typeLabels } from "./videoUtils";
 import "./style.css";
 
 /**
@@ -41,7 +41,7 @@ export default function MatchHighlights({ data, names, lineups }: { data: MatchV
       {mode === "highlights" && playable.length > 0 && (
         <ol className="match-highlights__list">
           {playable.map((c, i) => {
-            const minute = matchMinute(c.event_second, analytics);
+            const minute = c.minute ?? matchMinute(c.event_second, analytics);
             const team = c.team === "home" ? names.home : c.team === "away" ? names.away : "";
             const player = findPlayer(lineups, { id: c.player_id, team: c.team, number: c.jersey_number, name: c.player_name });
             return (
@@ -52,7 +52,7 @@ export default function MatchHighlights({ data, names, lineups }: { data: MatchV
                   <PlayerAvatar player={player} number={c.jersey_number} size={48} />
                   <span className="match-highlights__text">
                     <span className="h3">{player?.name || c.player_name || typeLabels[c.type] || c.type}</span>
-                    <span className="p">{typeIcon(c.type)} {typeLabels[c.type] ?? c.type}{player?.number != null ? ` · #${player.number}` : ""}{team ? ` · ${team}` : ""}</span>
+                    <span className="p">{typeIcon(c.type)} {clipLabel(c)}{player?.number != null ? ` · #${player.number}` : ""}{team ? ` · ${team}` : ""}</span>
                   </span>
                   {c.score_after && <span className="match-highlights__score">{c.score_after.home}:{c.score_after.away}</span>}
                   <span className="match-highlights__play" aria-hidden>{i === index ? "❚❚" : "▶"}</span>

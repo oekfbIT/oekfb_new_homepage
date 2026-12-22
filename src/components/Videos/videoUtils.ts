@@ -7,7 +7,7 @@ export type VideoMatch = {
 export type Clip = {
   id: string; match_id: string; type: string; event_second: number; start_second: number; end_second: number;
   team?: "home" | "away"; player_id?: string; player_name?: string; jersey_number?: number;
-  score_after?: { home: number; away: number }; video_url?: string; thumbnail_url?: string;
+  score_after?: { home: number; away: number }; own_goal?: boolean; minute?: number; video_url?: string; thumbnail_url?: string;
 };
 export type ClipCardData = { clip: Clip; match?: VideoMatch };
 
@@ -29,7 +29,8 @@ export const formatDate = (iso?: string) => {
 };
 export const matchTitle = (m?: VideoMatch) =>
   m ? `${m.home_name} ${m.score ? `${m.score.home}–${m.score.away}` : "–"} ${m.away_name}` : "";
-export const clipTitle = (c: Clip) => `${typeLabels[c.type] ?? c.type}${c.player_name ? ` · ${c.player_name}` : ""}`;
+export const clipLabel = (c: Clip) => (c.type === "goal" && c.own_goal ? "Eigentor" : typeLabels[c.type] ?? c.type);
+export const clipTitle = (c: Clip) => `${clipLabel(c)}${c.minute ? ` ${c.minute}'` : ""}${c.player_name ? ` · ${c.player_name}` : ""}`;
 
 /** Video source for a clip: its own file, or the full recording with a media fragment. */
 export const clipSource = (c: Clip, recordingUrl?: string | null) =>
