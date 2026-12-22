@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useVeoVisibility } from "../../context/VeoVisibilityContext";
 import ClientController from "../../network/ClientController";
 import { Clip } from "../Videos/videoUtils";
 
@@ -18,11 +19,12 @@ const empty: MatchVeo = { recordingUrl: null, clips: [], stats: null, analytics:
 
 /** One request for everything Veo has for a match: video, clips, stats, analytics. */
 export function useMatchVeo(matchId?: string): MatchVeo {
+  const enabled = useVeoVisibility();
   const [data, setData] = useState<MatchVeo>(empty);
   useEffect(() => {
     let active = true;
     setData(empty);
-    if (!matchId) return;
+    if (!matchId || !enabled) return;
     new ClientController().fetchMatchVideos(matchId)
       .then((d: any) => {
         if (!active) return;
@@ -32,6 +34,6 @@ export function useMatchVeo(matchId?: string): MatchVeo {
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [matchId]);
-  return data;
+  }, [matchId, enabled]);
+  return enabled ? data : empty;
 }

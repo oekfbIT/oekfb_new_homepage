@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
-import { HashRouter, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import LoadingIndicator from "./components/LoadingIndicator/LoadingIndicator";
+import { VeoVisibilityProvider, useVeoVisibility } from "./context/VeoVisibilityContext";
 import { SponsorProvider } from "./context/SponsorContext";
 import ApiService from "./network/ApiService";
 import AuthService from "./network/AuthService";
@@ -71,7 +72,14 @@ const LeagueBootstrap = ({ children }: { children: ReactNode }): JSX.Element => 
   return ready ? <>{children}</> : <LoadingIndicator />;
 };
 
+const VideosRoute = () => {
+  const enabled = useVeoVisibility();
+  if (enabled === null) return <LoadingIndicator />;
+  return enabled ? <ElementVideos /> : <Navigate to="/liga" replace />;
+};
+
 const App = () => (
+  <VeoVisibilityProvider>
   <SponsorProvider>
     <HashRouter>
       <AnalyticsProvider />
@@ -98,7 +106,7 @@ const App = () => (
       <Route path="/impressum" element={<ElementImpressiumMobile />} />
       <Route path="/privacy" element={<ElementPrivacy />} />
       <Route path="/sperren" element={<ElementSperrenDesktop />} />
-      <Route path="/videos" element={<ElementVideos />} />
+      <Route path="/videos" element={<VideosRoute />} />
       <Route path="/transfers" element={<ElementTransfersDesktop />} />
       <Route path="/transfer/:id" element={<ElementTransfer />} />
       <Route path="/postpone/:id" element={<ElementPostpone />} />
@@ -114,6 +122,7 @@ const App = () => (
       </LeagueBootstrap>
     </HashRouter>
   </SponsorProvider>
+  </VeoVisibilityProvider>
 );
 
 export { App };

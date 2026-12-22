@@ -6,6 +6,7 @@
 // - Replaces "Inter" one-off tokens with global.css tokens
 // -------------------------------------------------------------
 
+import { useVeoVisibility } from "../../context/VeoVisibilityContext";
 import PropTypes from "prop-types";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -46,6 +47,7 @@ export const DesktopNav = ({
   burgerIconSrc = "/img/mobile-burger-menu-10.svg",
   burgerTo = "/",
 }) => {
+  const showVeo = useVeoVisibility();
   const [activeLeague, setActiveLeague] = useState(null);
   const [leagues, setLeagues] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -158,7 +160,7 @@ export const DesktopNav = ({
           {view === "default" && (
             <>
               <nav className="nav__links" aria-label="Hauptnavigation">
-                {PRIMARY_LINKS.map((item) => (
+                {PRIMARY_LINKS.filter((item) => item.to !== "/videos" || showVeo).map((item) => (
                   <Link key={item.to} className="nav__link" to={item.to}>
                     <span className="nav__link-label">{item.label}</span>
                   </Link>

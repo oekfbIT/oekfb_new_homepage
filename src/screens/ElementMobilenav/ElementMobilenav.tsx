@@ -1,7 +1,9 @@
+import { useVeoVisibility } from "../../context/VeoVisibilityContext";
 import { Link } from "react-router-dom";
 import "./style.css";
 
 export const ElementMobilenav = (): JSX.Element => {
+  const showVeo = useVeoVisibility();
   return (
     <div className="element-mobilenav">
       <div className="div-13">
@@ -34,9 +36,9 @@ export const ElementMobilenav = (): JSX.Element => {
             <div className="mobile-menu-item-2">App</div>
           </Link>
 
-          <Link className="mobile-menu-item" to="/videos">
+          {showVeo && <Link className="mobile-menu-item" to="/videos">
             <div className="mobile-menu-item-2">Videos</div>
-          </Link>
+          </Link>}
 
           <Link className="mobile-menu-item" to="/livescore">
             <div className="mobile-menu-item-2">Livescore</div>

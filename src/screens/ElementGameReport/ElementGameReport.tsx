@@ -40,6 +40,13 @@ export const ElementGameReport = (): JSX.Element => {
   const veo = useMatchVeo(id);
   const [tab, setTab] = useState<MatchTab>("timeline");
   const [previewError, setPreviewError] = useState(false);
+  useEffect(() => {
+    if ((tab === "stats" && !veo.stats) ||
+        (tab === "highlights" && !veo.clips.length && !veo.recordingUrl) ||
+        (["shots", "passes", "possession"].includes(tab) && !veo.analytics)) {
+      setTab("timeline");
+    }
+  }, [tab, veo]);
 
   const status = gameData?.status;
   const showPreview = Boolean(id && gameData?.id?.toLowerCase() === id.toLowerCase() && status === "pending");
@@ -274,7 +281,7 @@ export const ElementGameReport = (): JSX.Element => {
           {tab !== "timeline" && tab !== "lineup" && (
             <div className="ma-body">
               {tab === "stats" && veo.stats && <StatsPanel stats={veo.stats} names={names} />}
-              {tab === "highlights" && <div className="ma-panel"><MatchHighlights data={veo} names={names} lineups={lineups} /></div>}
+              {tab === "highlights" && (veo.clips.length > 0 || veo.recordingUrl) && <div className="ma-panel"><MatchHighlights data={veo} names={names} lineups={lineups} /></div>}
               {tab === "shots" && veo.analytics && <ShotMap analytics={veo.analytics} names={names} lineups={lineups} />}
               {tab === "passes" && veo.analytics && <PassMap analytics={veo.analytics} names={names} />}
               {tab === "possession" && veo.analytics && <PossessionPanel analytics={veo.analytics} stats={veo.stats} names={names} />}
