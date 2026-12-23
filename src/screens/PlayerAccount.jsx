@@ -4,7 +4,40 @@ import "./PlayerAccount.css";
 
 const date = value => value ? new Date(value).toLocaleDateString("de-AT") : "";
 const kinds = { suspension: "Sperre", warning: "Verwarnung", fine: "Geldstrafe", dismissed: "Einstellung" };
-const tabs = ["Kontakt", "Disziplin", "Posteingang"];
+const tabs = ["Übersicht", "Kontaktdaten", "Strafsenat", "Posteingang"];
+const documents = { privacy: "Datenschutzerklärung", ligaordnung: "Ligaordnung", regeln: "Spielregeln" };
+
+function Overview({profile,auth}) {
+  const [data,setData] = useState(null);
+  const [failed,setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    request("player-account/dashboard", null, auth).then(result => {
+      if (active) setData(result);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [auth]);
+  const game = data?.fixture;
+  const stats = data?.stats;
+  return <>
+    <div className="pa-player">
+      {data?.image && <img src={data.image} alt="" />}
+      <div><h2>{profile.name}</h2><p>{[data?.position, data?.number && "#"+data.number, profile.eligibility].filter(Boolean).join(" · ")}</p></div>
+    </div>
+    {data?.team && <div className="pa-club">{data.team.logo && <img src={data.team.logo} alt="" />}<b>{data.team.name}</b></div>}
+    {!data && <p>{failed ? "Spieldaten derzeit nicht verfügbar." : "Spieldaten werden geladen …"}</p>}
+    {stats && <div className="pa-stats">{[["Spiele",stats.matches_played],["Tore",stats.goals_scored],["Assists",stats.assists]].map(([label,value])=>
+      <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>}
+    {data && <section className="pa-next"><h2>Nächstes Spiel</h2>
+      {game ? <>
+        <p>{new Date(game.date).toLocaleString("de-AT",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Vienna"})} Uhr</p>
+        <div>{[game.home,game.away].map(team => <div key={team.id}>{team.logo && <img src={team.logo} alt="" />}<b>{team.name}</b></div>)}</div>
+        {game.location && <p>{game.location}</p>}
+        {game.number != null && <strong>Aufgestellt · Nr. {game.number}</strong>}
+      </> : <p>Kein kommendes Spiel angesetzt.</p>}
+    </section>}
+  </>;
+}
 
 async function request(path, body, auth, method = body ? "POST" : "GET") {
   const response = await fetch(API + "/" + path, {
@@ -43,6 +76,7 @@ export default function PlayerAccount() {
   const [invite, setInvite] = useState(null);
   const [profile, setProfile] = useState(null);
   const [auth, setAuth] = useState("");
+  const [accepted,setAccepted] = useState(false);
   const [tab, setTab] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -52,6 +86,7 @@ export default function PlayerAccount() {
     if (!token) return;
     let active = true;
     request("player-account/preview", {token}).then(data => {
+      if (!data.change && !data.legal?.revision) throw new Error("Die Anmeldedokumente sind noch nicht verfügbar. Bitte später erneut versuchen.");
       if (active) { setInvite(data); setEmail(data.email); }
     }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
@@ -70,7 +105,8 @@ export default function PlayerAccount() {
     try {
       if (invite) {
         if (!invite.change && values.password !== values.confirm) throw new Error("Die Passwörter stimmen nicht überein.");
-        await request("player-account/activate", {token, first: values.first, last: values.last, phone: values.phone, password: values.password});
+        if (!invite.change && !accepted) throw new Error("Bitte die Dokumente bestätigen.");
+        await request("player-account/activate", {token, accepted, revision:invite.legal?.revision, first: values.first, last: values.last, phone: values.phone, password: values.password});
         clearLink();
         setInfo(invite.change ? "Adresse bestätigt. Melde dich mit der neuen E-Mail an." : "Profil aktiviert. Du kannst dich jetzt anmelden.");
       } else if (profile) {
@@ -95,29 +131,92 @@ export default function PlayerAccount() {
     finally { setProfile(null); setInfo(""); setAuth(""); setBusy(false); setTab(0); }
   }
   const names = invite?.name.trim().split(/\s+/) || [];
-  const heading = profile?.name || (token ? invite?.change ? "E-Mail bestätigen" : "Spielerprofil erstellen" : "Spielerkonto");
-  return <main className="pa-page"><div className="pa-card">
-    <small>ÖKFB · MEIN PROFIL</small><h1>{heading}</h1>
-    {profile && <nav>{tabs.map((name,i) => <button key={name} type="button" aria-pressed={i === tab} onClick={() => {setTab(i);setInfo("");setError("");}}>{name}</button>)}</nav>}
-    {token && !invite && !error && <p>Einladung wird geprüft …</p>}
-    {token && !invite && error && <button onClick={() => {clearLink();setError("");}}>Zur Anmeldung</button>}
-    {(!token || invite) && tab === 0 && <form key={profile ? profile.email : invite ? "activate" : "login"} onSubmit={submit}>
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const title = document.title;
+    document.title = "ÖKFB · Spielerbereich";
+    document.documentElement.classList.add("is-admin");
+    const escape = e => { if (e.key === "Escape") setMenu(false); };
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.title = title;
+      document.documentElement.classList.remove("is-admin");
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
+  const content = <>
+    {(!token || invite) && (!profile || tab === 1) && <form key={profile ? profile.email : invite ? "activate" : "login"} onSubmit={submit}>
       {invite && <p>{invite.name} · {invite.email}</p>}
       {invite && !invite.change && <>
-        <label>Vorname<input name="first" autoComplete="given-name" maxLength={80} defaultValue={names[0]} required /></label>
-        <label>Nachname<input name="last" autoComplete="family-name" maxLength={80} defaultValue={names.slice(1).join(" ")} required /></label>
+        <label className="a-field"><span className="a-field__l">Vorname</span><input name="first" autoComplete="given-name" maxLength={80} defaultValue={names[0]} required /></label>
+        <label className="a-field"><span className="a-field__l">Nachname</span><input name="last" autoComplete="family-name" maxLength={80} defaultValue={names.slice(1).join(" ")} required /></label>
       </>}
-      {!invite && <label>E-Mail<input type="email" name="email" autoComplete="email" defaultValue={profile?.email || email} required /></label>}
-      {(profile || (invite && !invite.change)) && <label>Telefon<input name="phone" type="tel" autoComplete="tel" placeholder="+43 660 1234567" defaultValue={profile?.phone} required /></label>}
-      {!profile && !invite?.change && <label>Passwort<input type="password" autoComplete={invite ? "new-password" : "current-password"} name="password" minLength={invite ? 10 : 1} required /></label>}
-      {invite && !invite.change && <><p>Mindestens 10 Zeichen, maximal 72 Bytes.</p><label>Passwort wiederholen<input type="password" name="confirm" autoComplete="new-password" required /></label></>}
-      <button disabled={busy}>{busy ? "Bitte warten …" : profile ? "Änderungen speichern" : invite ? invite.change ? "Adresse bestätigen" : "Profil aktivieren" : "Anmelden"}</button>
+      {!invite && <label className="a-field"><span className="a-field__l">E-Mail</span><input type="email" name="email" autoComplete="email" defaultValue={profile?.email || email} required /></label>}
+      {(profile || (invite && !invite.change)) && <label className="a-field"><span className="a-field__l">Telefon</span><input name="phone" type="tel" autoComplete="tel" placeholder="+43 660 1234567" defaultValue={profile?.phone} required /></label>}
+      {!profile && !invite?.change && <label className="a-field"><span className="a-field__l">Passwort</span><input type="password" autoComplete={invite ? "new-password" : "current-password"} name="password" minLength={invite ? 10 : 1} required /></label>}
+      {invite && !invite.change && <><small>Mindestens 10 Zeichen, maximal 72 Bytes.</small><label className="a-field"><span className="a-field__l">Passwort wiederholen</span><input type="password" name="confirm" autoComplete="new-password" required /></label></>}
+      {invite && !invite.change && <fieldset className="pa-legal">
+        <legend>Datenschutz und Regelwerk</legend>
+        {Object.entries(documents).map(([key,title])=><details key={key}>
+          <summary>{title}</summary>
+          <div tabIndex={0}>{invite.legal.documents[key].map((section,i)=><article key={i}><strong>{section.title}</strong><p>{section.content}</p></article>)}</div>
+        </details>)}
+        <label><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)} />
+          <span>Ich habe die Datenschutzerklärung zur Kenntnis genommen und akzeptiere die Ligaordnung und die Spielregeln des ÖKFB.</span>
+        </label>
+      </fieldset>}
+      <button className="a-btn a-btn--primary a-btn--lg" disabled={busy || (invite && !invite.change && !accepted)}>{busy ? "Bitte warten …" : profile ? "Änderungen speichern" : invite ? invite.change ? "Adresse bestätigen" : "Profil aktivieren" : "Anmelden"}</button>
     </form>}
-    {profile && tab === 1 && <Discipline profile={profile} />}
-    {profile && tab === 2 && (profile.inbox.length ? profile.inbox.map((item,i) => <article key={i}><strong>{item.title}</strong><p>{date(item.sent_at)}</p><p>{item.body}</p></article>) : <p>Du hast noch keine Nachrichten.</p>)}
+    {profile && tab === 0 && <Overview profile={profile} auth={auth} />}
+    {profile && tab === 2 && <Discipline profile={profile} />}
+    {profile && tab === 3 && (profile.inbox.length ? profile.inbox.map((item,i) => <article key={i}><strong>{item.title}</strong><p>{date(item.sent_at)}</p><p>{item.body}</p></article>) : <p>Du hast noch keine Nachrichten.</p>)}
     {error && <p role="alert">{error}</p>}{info && <p role="status">{info}</p>}
-    {profile && <button type="button" className="pa-out" disabled={busy} onClick={logout}>Abmelden</button>}
-  </div></main>;
-}
+  </>;
+  if (!profile) return <main className="a-login pa">
+    <section className="a-login__box">
+      <div className="pa-brand"><img src={LOGO_URL} alt="ÖKFB" className="a-login__logo" /><strong>Spielerbereich</strong></div>
+      <h1>{token ? invite?.change ? "E-Mail bestätigen" : "Spielerprofil erstellen" : "Als Spieler anmelden"}</h1>
+      {!token && !info && <p>Dein Verein kann dir eine Einladung zur Aktivierung schicken.</p>}
+      {token && !invite && !error && <p>Einladung wird geprüft …</p>}
+      {token && !invite && error && <button className="a-btn" onClick={() => {clearLink();setError("");}}>Zur Anmeldung</button>}
+      {content}
+      <a className="pa-link" href="/">← Zur Website</a>
+    </section>
+  </main>;
 
+  const initials = profile.name.split(/\s+/).map(part => part[0]).slice(0,2).join("");
+  const paths = ["M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z","M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0", "M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M9 12l2 2 4-5","M2 5h20v14H2z M2 6l10 7L22 6"];
+  return <div className="a-app pa">
+    <aside className={"a-side"+(menu?" open":"")}>
+      <a href="/" className="a-side__logo"><img src={LOGO_URL} alt="ÖKFB"/><span>Spieler</span></a>
+      <div className="pa-owner"><strong>{initials}</strong><div><b>{profile.name}</b><small>{profile.eligibility}</small></div></div>
+      <nav className="a-side__g" aria-label="Spielerbereich">
+        <small>Mein Profil</small>
+        {tabs.map((name,i)=><button key={name} className={"a-side__l"+(tab===i?" on":"")} aria-current={tab===i?"page":undefined} onClick={()=>{setTab(i);setError("");setInfo("");setMenu(false)}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d={paths[i]}/></svg>
+          {name}{i===3 && profile.inbox.length>0 && <b>{profile.inbox.length}</b>}
+        </button>)}
+        <a href="/" className="a-side__l">← Zur Website</a>
+      </nav>
+    </aside>
+    {menu && <button className="a-scrim" aria-label="Menü schließen" onClick={()=>setMenu(false)}/>}
+    <div className="a-main">
+      <header className="a-top">
+        <button className="a-btn a-burger" aria-expanded={menu} aria-label="Menü" onClick={()=>setMenu(!menu)}>☰</button>
+        <strong>Spielerbereich</strong>
+        <div className="a-top__me"><span className="a-top__name"><b>{profile.name}</b><small>Spielerkonto</small></span>
+          <button className="a-btn" disabled={busy} onClick={logout}>Abmelden</button>
+        </div>
+      </header>
+      <main className="a-content">
+        <h1>{tabs[tab]}</h1>
+        <section className="a-card pa-panel">
+          {tab===1 && <><h2>Kontaktdaten</h2><p>Eine neue E-Mail-Adresse wird erst nach Bestätigung für die Anmeldung verwendet.</p></>}
+          {content}
+        </section>
+      </main>
+    </div>
+  </div>;
+}
+const LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/oekfbbucket.appspot.com/o/adminfiles%2Fhomepage%2Ffooterlogo.png?alt=media&token=a7353143-33df-4a6b-9f82-db7bcbd8bb0b";
 const API = new ApiService().baseURL;
