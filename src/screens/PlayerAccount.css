@@ -1,0 +1,18 @@
+.pa-page { min-height:100vh; box-sizing:border-box; padding:clamp(24px,8vh,100px) 14px; background:linear-gradient(150deg,#102440,#223d56); font:16px/1.5 system-ui,sans-serif; color:#15283e }
+.pa-card { background:white; max-width:540px; margin:auto; padding:clamp(18px,5vw,36px); border-radius:20px; box-shadow:0 20px 70px #0003; overflow-wrap:anywhere }
+.pa-card small { color:#b52035; font-weight:800; letter-spacing:.13em }
+.pa-card h1 { font:bold 30px/1.2 system-ui; margin:10px 0 24px }
+.pa-card h2 { font:bold 19px system-ui; margin:20px 0 8px }
+.pa-card form,.pa-card label { display:grid; gap:7px; font-size:15px; font-weight:600 }
+.pa-card form { gap:16px }
+.pa-card input { padding:12px; border:1px solid #b2bfcd; border-radius:8px; width:100%; min-width:0; box-sizing:border-box; background:#fff; color:#102440; font:16px system-ui }
+.pa-card button { padding:12px 15px; border:0; border-radius:8px; background:#b52035; color:white; cursor:pointer; font:bold 15px system-ui }
+.pa-card button:disabled { opacity:.6; cursor:wait }
+.pa-card nav { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:22px }
+.pa-card nav button { flex:auto; padding:10px }
+.pa-card nav button[aria-pressed=false],.pa-card .pa-out { background:#edf2f7; color:#21354e }
+.pa-card p { margin:10px 0; font:15px/1.5 system-ui; white-space:pre-line }
+.pa-card article { border-top:1px solid #dde4ee; padding:14px 0 }
+.pa-card [role=alert] { color:#a51b26 }
+.pa-card [role=status] { color:#00634c }
+.pa-card .pa-out { margin-top:20px }

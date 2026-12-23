@@ -61,6 +61,7 @@ export const Footer = (): JSX.Element => {
                 Schiedsrichter Login
               </a>
               <Link to="/register">Team Neuanmeldungen</Link>
+              <Link to="/spielerkonto">Spielerkonto</Link>
             </div>
           </div>
         </div>

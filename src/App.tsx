@@ -1,5 +1,6 @@
+import PlayerAccount from "./screens/PlayerAccount";
 import { ReactNode, useEffect, useMemo, useState } from "react";
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import LoadingIndicator from "./components/LoadingIndicator/LoadingIndicator";
 import { VeoVisibilityProvider, useVeoVisibility } from "./context/VeoVisibilityContext";
 import { SponsorProvider } from "./context/SponsorContext";
@@ -78,10 +79,10 @@ const VideosRoute = () => {
   return enabled ? <ElementVideos /> : <Navigate to="/liga" replace />;
 };
 
-const App = () => (
-  <VeoVisibilityProvider>
-  <SponsorProvider>
-    <HashRouter>
+const SiteRoutes = () => {
+  const location = useLocation();
+  if (location.pathname === "/spielerkonto") return <PlayerAccount key={location.search} />;
+  return <>
       <AnalyticsProvider />
       <LeagueBootstrap>
         <Routes>
@@ -120,7 +121,13 @@ const App = () => (
       <Route path="*" element={<ElementLeagueSelection />} />
         </Routes>
       </LeagueBootstrap>
-    </HashRouter>
+  </>;
+};
+
+const App = () => (
+  <VeoVisibilityProvider>
+  <SponsorProvider>
+    <HashRouter><SiteRoutes /></HashRouter>
   </SponsorProvider>
   </VeoVisibilityProvider>
 );
