@@ -104,6 +104,7 @@ export const ElementTransfer = () => {
             transferID={transfer.id}
             playerID={transfer.player}
             status={transfer.status}
+            canRevoke={transfer.can_revoke}
             origin={transfer.origin_image ?? ""}
             teamImage={transfer.team_image}
             message="hat dir eine Anfrage geschickt, ihrer Mannschaft beizutreten und deine derzeitige zu verlassen. Willst du diese Anfrage annehmen?"

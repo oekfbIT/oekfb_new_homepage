@@ -16,6 +16,7 @@ interface TransferProps {
     transferID: string;
     onAccept: () => void;
     onReject: () => void;
+    canRevoke?: boolean;
 }
 
 export const Transfer = ({
@@ -32,6 +33,7 @@ export const Transfer = ({
                              transferID,
                              onAccept,
                              onReject,
+                             canRevoke,
                          }: TransferProps): JSX.Element => {
     const navigate = useNavigate();
 
@@ -48,6 +50,7 @@ export const Transfer = ({
         return (
             <div className="transfer-completed">
                 <p>Diese Transferanfrage ist schon abgeschlossen.</p>
+                {canRevoke && <ActionButton title="Transfer widerrufen" onClick={onReject} />}
             </div>
         );
     }

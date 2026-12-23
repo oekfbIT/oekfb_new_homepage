@@ -291,6 +291,10 @@ class ClientController {
     return this.apiService.get(`webClient/leaderboard/${id}/goal`);
   }
 
+  async fetchAssistLeaderBoard(id) {
+    return this.apiService.get(`webClient/leaderboard/${id}/assist`);
+  }
+
   /**
    * Fetch the goal leaderboard yellow Cards for a specific league.
    * GET /leaderboard/:id/yellowCard

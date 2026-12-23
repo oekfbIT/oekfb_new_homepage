@@ -30,6 +30,7 @@ type TeamLite = {
 type PlayerStats = {
   matches_played?: number;
   goals_scored?: number;
+  assists?: number;
   yellow_cards?: number;
   yellow_red_crd?: number;
   red_cards?: number;
@@ -119,6 +120,7 @@ const ALL_GAMEDAYS = "__ALL__" as const;
 const PLAYER_STAT_KEYS = [
   "matches_played",
   "goals_scored",
+  "assists",
   "yellow_cards",
   "yellow_red_crd",
   "red_cards",

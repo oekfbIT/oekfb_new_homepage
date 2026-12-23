@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useNavigate } from "react-router-dom"; // Import useNavigate
+import { Link, useNavigate } from "react-router-dom"; // Import useNavigate
 import "./style.css";
 
 interface Event {
@@ -11,6 +11,11 @@ interface Event {
   name: string;
   player: {
     id: string;
+  };
+  assist?: {
+    name: string;
+    number?: string;
+    player?: { id?: string };
   };
   match: {
     id: string;
@@ -88,7 +93,7 @@ export const EventRow = ({
     eventTypeImg = yellowredCard;
   }
 
-  const nameParts = event.name.split(" ");
+  const nameParts = (event.name ?? "").split(" ");
   const firstName = nameParts[0] || "";
   const lastName = nameParts.slice(1).join(" ") || "";
 
@@ -222,6 +227,14 @@ export const EventRow = ({
           )}
         </div>
       </div>
+      {event.assist && (
+        <div className={`event-card-assist event-card-assist--${showAwaySide ? "away" : "home"}`}>
+          <span>Vorlage · </span>
+          {event.assist.player?.id ? (
+            <Link to={`/player-detail/${event.assist.player.id}`}>{event.assist.name}</Link>
+          ) : event.assist.name}
+        </div>
+      )}
     </div>
   );
 };

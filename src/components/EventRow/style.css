@@ -405,3 +405,22 @@
     width: 24px;
   }
 }
+
+
+.event-row .event-card-assist {
+  align-self: stretch;
+  padding: 2px 8px 0;
+  color: #435260;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.event-row .event-card-assist--away {
+  text-align: right;
+}
+
+.event-row .event-card-assist a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

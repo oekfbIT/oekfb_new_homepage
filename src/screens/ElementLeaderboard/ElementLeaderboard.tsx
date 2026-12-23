@@ -10,7 +10,7 @@ import AuthService from "../../network/AuthService";
 import ClientController from "../../network/ClientController";
 import "./style.css";
 
-type StatType = "goals" | "yellow" | "red" | "yellowRed";
+type StatType = "goals" | "assists" | "yellow" | "red" | "yellowRed";
 
 export const ElementLeaderboard = (): JSX.Element => {
   const screenWidth = useWindowWidth();
@@ -39,6 +39,9 @@ export const ElementLeaderboard = (): JSX.Element => {
           case "goals":
             playerData = await clientController.fetchGoalLeaderBoard(leagueCode);
             break;
+          case "assists":
+            playerData = await clientController.fetchAssistLeaderBoard(leagueCode);
+            break;
           case "yellow":
             playerData = await clientController.fetchYellowCardLeaderBoard(leagueCode);
             break;
@@ -51,6 +54,7 @@ export const ElementLeaderboard = (): JSX.Element => {
         }
         setPlayers(playerData.sort((a, b) => b.count - a.count));
       } catch (error) {
+        setPlayers([]);
         console.error("Error fetching player data:", error);
       } finally {
         setLoading(false);
@@ -62,6 +66,7 @@ export const ElementLeaderboard = (): JSX.Element => {
 
   const headerText = {
     goals: "Torschützenkönig",
+    assists: "Vorlagen",
     yellow: "Kartenkönig (Gelb)",
     red: "Kartenkönig (Rot)",
     yellowRed: "Kartenkönig (Gelb/Rot)",
@@ -83,6 +88,14 @@ export const ElementLeaderboard = (): JSX.Element => {
             disabled={loading}
           >
             TORE
+          </button>
+          <button
+            onClick={() => !loading && setActiveStat("assists")}
+            className={`seg-btn ${activeStat === "assists" ? "seg-btn--active" : ""}`}
+            disabled={loading}
+            aria-pressed={activeStat === "assists"}
+          >
+            VORLAGEN
           </button>
           <button
             onClick={() => !loading && setActiveStat("yellow")}
@@ -111,6 +124,8 @@ export const ElementLeaderboard = (): JSX.Element => {
           <div className="leaderboard__loader">
             <div className="spinner" />
           </div>
+        ) : activeStat === "assists" && !players.length ? (
+          <p>Keine Vorlagen erfasst.</p>
         ) : (
           <>
             {/* Top 3 cards */}
@@ -122,6 +137,8 @@ export const ElementLeaderboard = (): JSX.Element => {
                   title={`${i + 1}. Platz - ${player.count} ${
                     activeStat === "goals"
                       ? "Tore"
+                      : activeStat === "assists"
+                      ? "Vorlagen"
                       : activeStat === "yellow"
                       ? "Gelbe Karten"
                       : activeStat === "red"

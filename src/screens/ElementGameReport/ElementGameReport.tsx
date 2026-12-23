@@ -91,36 +91,31 @@ export const ElementGameReport = (): JSX.Element => {
         let homeScore = 0;
         let awayScore = 0;
 
-        let updatedEvents = (matchDetail.events || []).slice().sort((a: any, b: any) => Number(a.minute?.$numberLong || a.minute) - Number(b.minute?.$numberLong || b.minute)).map((event: any) => {
-          const homePlayers = (matchDetail.home_blanket?.players || []).map(
-            (p: any) => p.id
-          );
-          const awayPlayers = (matchDetail.away_blanket?.players || []).map(
-            (p: any) => p.id
-          );
+        const events = matchDetail.events || [];
+        const homePlayers = (matchDetail.home_blanket?.players || []).map((p: any) => p.id);
+        const awayPlayers = (matchDetail.away_blanket?.players || []).map((p: any) => p.id);
+        const assistByGoal = new Map(events.filter((event: any) => event.type === "assist")
+          .map((event: any) => [event.goal_event_id, event]));
+        const updatedEvents = events.filter((event: any) => event.type !== "assist")
+          .sort((a: any, b: any) => Number(a.minute?.$numberLong || a.minute) - Number(b.minute?.$numberLong || b.minute))
+          .map((event: any) => {
+            let assign = event.assign || null;
+            if (!assign) {
+              if (homePlayers.includes(event.player?.id)) assign = "home";
+              else if (awayPlayers.includes(event.player?.id)) assign = "away";
+              if (event.type === "goal" && event.own_goal) assign = assign === "home" ? "away" : assign === "away" ? "home" : null;
+            }
 
-          let assign = event.assign || null;
-          if (!assign) {
-            if (homePlayers.includes(event.player?.id)) assign = "home";
-            else if (awayPlayers.includes(event.player?.id)) assign = "away";
-            if (event.type === "goal" && event.own_goal) assign = assign === "home" ? "away" : assign === "away" ? "home" : null;
-          }
+            let scoreAtTime = `${homeScore} - ${awayScore}`;
+            if (event.type === "goal") {
+              if (assign === "home") homeScore++;
+              else if (assign === "away") awayScore++;
+              scoreAtTime = `${homeScore} - ${awayScore}`;
+            }
 
-          let scoreAtTime = `${homeScore} - ${awayScore}`;
-          if (event.type === "goal") {
-            if (assign === "home") homeScore++;
-            else if (assign === "away") awayScore++;
-            scoreAtTime = `${homeScore} - ${awayScore}`;
-          }
-
-          return { ...event, assign, scoreAtTime };
-        });
-
-        updatedEvents.sort(
-          (a: any, b: any) =>
-            Number(a.minute?.$numberLong || a.minute) -
-            Number(b.minute?.$numberLong || b.minute)
-        );
+            const assist = event.type === "goal" ? assistByGoal.get(event.id ?? event._id) : undefined;
+            return { ...event, assign, scoreAtTime, assist };
+          });
 
         if (!cancelled) setGameData({ ...matchDetail, events: updatedEvents });
       } catch (error) {
@@ -268,7 +263,7 @@ export const ElementGameReport = (): JSX.Element => {
             <div className="game-report-match">
               {gameData.events.map((ev: any) => (
                 <EventRow
-                  key={ev._id}
+                  key={ev.id ?? ev._id}
                   className="design-component-instance-node-2"
                   event={ev}
                   homeID={ev.home}

@@ -23,6 +23,7 @@ enum StatKeyMap {
     wins = "Siege",
     yellow_red_crd = "Gelb-Rote Karten",
     goals_scored = "Erzielte Tore",
+    assists = "Vorlagen",
     red_cards = "Rote Karten",
     matches_played = "Gespielte Spiele",
     yellow_cards = "Gelbe Karten",

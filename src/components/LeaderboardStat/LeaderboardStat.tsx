@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import "./style.css";
 
-type StatType = "goals" | "yellow" | "red" | "yellowRed";
+type StatType = "goals" | "assists" | "yellow" | "red" | "yellowRed";
 
 interface Props {
   property1: "desktop" | "mobile";
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export const LeaderboardStat = ({ property1, statType, className = "", player, team }: Props): JSX.Element => {
-  const iconMap: Record<StatType, string> = {
+  const iconMap: Partial<Record<StatType, string>> = {
     goals: "https://firebasestorage.googleapis.com/v0/b/oekfbbucket.appspot.com/o/adminfiles%2Fhomepage%2Ficons%2Fgoal.svg?alt=media&token=c1f6c28f-6c9a-454c-9efc-e26b1a79a179",
     yellow: "https://firebasestorage.googleapis.com/v0/b/oekfbbucket.appspot.com/o/adminfiles%2Fhomepage%2Ficons%2FyellowCard.svg?alt=media&token=27014ef3-ccaa-47e9-b4ee-2394f0afd145",
     red: "https://firebasestorage.googleapis.com/v0/b/oekfbbucket.appspot.com/o/adminfiles%2Fhomepage%2Ficons%2FredCard.svg?alt=media&token=93f44348-a6c0-427a-a59b-5f7b2247cd06",
@@ -21,6 +21,7 @@ export const LeaderboardStat = ({ property1, statType, className = "", player, t
   };
   const labelMap: Record<StatType, string> = {
     goals: "Tore",
+    assists: "Vorlagen",
     yellow: "Gelbe Karten",
     red: "Rote Karten",
     yellowRed: "Gelb + Rot",
@@ -48,7 +49,7 @@ export const LeaderboardStat = ({ property1, statType, className = "", player, t
       <div className="lb-stat__right">
         <div className="lb-stat__teamName">{player.teamName}</div>
         <div className="lb-stat__count">
-          <img className="h3 lb-stat__icon" src={iconMap[statType]} alt={labelMap[statType]} />
+          {iconMap[statType] && <img className="h3 lb-stat__icon" src={iconMap[statType]} alt="" />}
           {player.count} {labelMap[statType]}
         </div>
       </div>
@@ -58,7 +59,7 @@ export const LeaderboardStat = ({ property1, statType, className = "", player, t
 
 LeaderboardStat.propTypes = {
   property1: PropTypes.oneOf(["desktop", "mobile"]).isRequired,
-  statType: PropTypes.oneOf(["goals", "yellow", "red", "yellowRed"]).isRequired,
+  statType: PropTypes.oneOf(["goals", "assists", "yellow", "red", "yellowRed"]).isRequired,
   className: PropTypes.string,
   team: PropTypes.shape({
     image: PropTypes.string.isRequired,
