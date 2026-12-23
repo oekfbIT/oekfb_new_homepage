@@ -35,5 +35,10 @@
     "htmlnano": "2.0.3",
     "process": "^0.11.10",
     "storybook": "^8.3.4"
+  },
+  "overrides": {
+    "@mischnic/json-sourcemap": {
+      "@lezer/lr": "1.4.2"
+    }
   }
 }
