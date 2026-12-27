@@ -201,7 +201,11 @@ class ClientController {
    * @returns {Promise<Object>} News item details.
    */
   async fetchNewsDetail(id) {
-    return this.apiService.get(`webClient/news/detail/${id}`);
+    return this.apiService.get(`webClient/news/detail/${id}?track=false`);
+  }
+
+  async recordNewsView(id) {
+    return this.apiService.post(`webClient/news/${id}/views`);
   }
 
   /**

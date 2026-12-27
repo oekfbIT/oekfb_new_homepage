@@ -89,6 +89,9 @@ export const ElementNewsDetail = (): JSX.Element => {
 
   // Fetch news detail on mount / id change
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
     const fetchNewsDetail = async () => {
       const leagueCode = authService.getLeagueCode();
       if (!leagueCode) {
@@ -100,16 +103,22 @@ export const ElementNewsDetail = (): JSX.Element => {
 
       try {
         const response = await clientController.fetchNewsDetail(id);
+        if (!active) return;
         setNewsDetail(response);
+        if (response?.id && response.id.toLowerCase() === id?.toLowerCase()) {
+          void clientController.recordNewsView(response.id).catch(() => {});
+        }
       } catch (err) {
+        if (!active) return;
         console.error("Error fetching news details:", err);
         setError("Failed to load news details. Please try again later.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchNewsDetail();
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
