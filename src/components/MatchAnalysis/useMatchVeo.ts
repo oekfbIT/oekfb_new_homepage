@@ -13,7 +13,7 @@ export type Period = {
   pass_strings?: Pair<number[][]>;
 };
 export type Analytics = { shots: Shot[]; periods: Period[] };
-export type MatchVeo = { recordingUrl: string | null; clips: Clip[]; stats: Record<string, number[]> | null; analytics: Analytics | null };
+export type MatchVeo = { recordingId?: string; recordingUrl: string | null; clips: Clip[]; stats: Record<string, number[]> | null; analytics: Analytics | null };
 
 const empty: MatchVeo = { recordingUrl: null, clips: [], stats: null, analytics: null };
 
@@ -30,7 +30,7 @@ export function useMatchVeo(matchId?: string): MatchVeo {
         if (!active) return;
         const analytics = d?.analytics && Array.isArray(d.analytics.shots) ? d.analytics : null;
         const stats = d?.stats && Object.keys(d.stats).length ? d.stats : null;
-        setData({ recordingUrl: d?.recording_url || null, clips: Array.isArray(d?.clips) ? d.clips : [], stats, analytics });
+        setData({ recordingId: d?.recording_id, recordingUrl: d?.recording_url || null, clips: Array.isArray(d?.clips) ? d.clips : [], stats, analytics });
       })
       .catch(() => {});
     return () => { active = false; };

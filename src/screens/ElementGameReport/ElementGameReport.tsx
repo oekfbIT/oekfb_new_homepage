@@ -1,5 +1,5 @@
 import { getTeamDisplayName } from "../../utils/teamUtils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import TeamForm from "../../components/TeamForm/TeamForm";
 import PreviewFeedback from "../../components/PreviewFeedback/PreviewFeedback";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,6 +14,7 @@ import { DesktopNav } from "../../components/ViewDefaultWrapper";
 import ClientController from "../../network/ClientController";
 import { formatMatchDate, formatMatchTime } from "../../utils/matchUtils";
 import "./style.css";
+import { recordMatchOpen } from "../../components/Videos/playback";
 import MatchHighlights from "../../components/Videos/MatchHighlights";
 import { useMatchVeo } from "../../components/MatchAnalysis/useMatchVeo";
 import SegmentedControl from "../../components/MatchAnalysis/SegmentedControl";
@@ -47,6 +48,14 @@ export const ElementGameReport = (): JSX.Element => {
       setTab("timeline");
     }
   }, [tab, veo]);
+
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    const key = id?.toLowerCase();
+    if (!key || gameData?.id?.toLowerCase() !== key || opened.current === key) return;
+    opened.current = key;
+    recordMatchOpen(key);
+  }, [id, gameData?.id]);
 
   const status = gameData?.status;
   const showPreview = Boolean(id && gameData?.id?.toLowerCase() === id.toLowerCase() && status === "pending");

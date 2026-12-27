@@ -110,6 +110,7 @@ export function createAnalytics(win, doc, enabled) {
     consentAt = Date.now();
     try { win.localStorage.setItem(CONSENT_KEY, JSON.stringify({ value, at: consentAt })); } catch { /* Keep this visit's choice in memory. */ }
     if (value === "denied") {
+      try { win.localStorage.removeItem("oekfb.video.viewer"); } catch { /* Storage unavailable */ }
       win[disabledKey] = true;
       clearCookies();
       // Reload removes Google's already-installed listeners without sending denial pings.
@@ -127,7 +128,7 @@ export function createAnalytics(win, doc, enabled) {
     if (!choice || Date.now() - consentAt < MAX_AGE) return false;
     suspend();
     choice = null;
-    try { win.localStorage.removeItem(CONSENT_KEY); } catch { /* fail closed */ }
+    try { win.localStorage.removeItem(CONSENT_KEY); win.localStorage.removeItem("oekfb.video.viewer"); } catch { /* fail closed */ }
     if (initialized) win.location.reload();
     return true;
   }

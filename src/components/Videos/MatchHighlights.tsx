@@ -1,3 +1,4 @@
+import { playback } from "./playback";
 import { useMemo, useRef, useState } from "react";
 import { MatchVeo } from "../MatchAnalysis/useMatchVeo";
 import { Lineups, findPlayer, matchMinute } from "../MatchAnalysis/analysisUtils";
@@ -35,8 +36,8 @@ export default function MatchHighlights({ data, names, lineups }: { data: MatchV
         </div>
       )}
       <div className="match-highlights__player">
-        {src && <video ref={videoRef} key={`${mode}-${src}`} src={src} poster={mode === "highlights" ? current?.thumbnail_url : undefined}
-                       controls playsInline autoPlay={autoplay} onEnded={next} onTimeUpdate={onTimeUpdate} onPlay={() => setAutoplay(true)} />}
+        {src && <video ref={videoRef} key={`${mode}-${current?.id}-${src}`} src={src} poster={mode === "highlights" ? current?.thumbnail_url : undefined}
+                       controls playsInline autoPlay={autoplay} {...playback(mode === "full" || !current ? "recording" : "clip", mode === "full" || !current ? data.recordingId : current.id, next)} onTimeUpdate={onTimeUpdate} onPlay={() => setAutoplay(true)} />}
       </div>
       {mode === "highlights" && playable.length > 0 && (
         <ol className="match-highlights__list">

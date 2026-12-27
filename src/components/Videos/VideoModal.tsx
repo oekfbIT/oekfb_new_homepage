@@ -1,3 +1,4 @@
+import { playback } from "./playback";
 import { useEffect } from "react";
 import { Clip, VideoMatch, clipSource, clipTitle, formatDate, matchTitle } from "./videoUtils";
 import { Link } from "react-router-dom";
@@ -17,7 +18,7 @@ export default function VideoModal({ clip, match, onClose }: Props) {
     <div className="video-modal" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="video-modal__body" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="video-modal__close" onClick={onClose} aria-label="Schließen">✕</button>
-        {src ? <video key={src} src={src} poster={clip.thumbnail_url} controls autoPlay playsInline /> : <div className="video-modal__missing">Video nicht verfügbar</div>}
+        {src ? <video {...playback("clip", clip.id)} key={clip.id} src={src} poster={clip.thumbnail_url} controls autoPlay playsInline /> : <div className="video-modal__missing">Video nicht verfügbar</div>}
         <div className="video-modal__meta">
           <div className="h3">{clipTitle(clip)}</div>
           {match && (
