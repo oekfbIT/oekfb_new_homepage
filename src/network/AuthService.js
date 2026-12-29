@@ -13,7 +13,7 @@ class AuthService {
    * @returns {Object} - An object indicating success or failure and any relevant data.
    */
   async login(email, password) {
-    const url = `${this.baseURL}/app/auth/login`;
+    const url = `${this.baseURL}/app/auth/login?role=player`;
     const base64Credentials = btoa(`${email}:${password}`);
 
     try {
@@ -28,6 +28,9 @@ class AuthService {
 
       if (response.ok) {
         const data = await response.json();
+        if (data.user?.type !== "player") {
+          return { success: false, message: "Dieses Konto ist für diese Anmeldung nicht zugelassen." };
+        }
         const token = data.token;
 
         if (!token) {

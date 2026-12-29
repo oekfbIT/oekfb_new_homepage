@@ -42,8 +42,8 @@ function Overview({profile,auth}) {
 async function request(path, body, auth, method = body ? "POST" : "GET") {
   const response = await fetch(API + "/" + path, {
     method, cache: "no-store",
-    headers: { "Content-Type": "application/json", ...(auth ? { Authorization: auth } : {}) },
-    body: body ? JSON.stringify(body) : undefined
+    headers: { ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(auth ? { Authorization: auth } : {}) },
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(response.status === 401 ? "E-Mail oder Passwort ungültig." : result?.reason || "Anfrage fehlgeschlagen.");
@@ -106,7 +106,16 @@ export default function PlayerAccount() {
       if (invite) {
         if (!invite.change && values.password !== values.confirm) throw new Error("Die Passwörter stimmen nicht überein.");
         if (!invite.change && !accepted) throw new Error("Bitte die Dokumente bestätigen.");
-        await request("player-account/activate", {token, accepted, revision:invite.legal?.revision, first: values.first, last: values.last, phone: values.phone, password: values.password});
+        const payload = {token, accepted, revision:invite.legal?.revision, first: values.first, last: values.last, phone: values.phone, password: values.password};
+        let body = payload;
+        if (invite.registration) {
+          if (!values.identification?.size || values.identification.size > 10 * 1024 * 1024) throw new Error("Bitte einen Ausweis bis 10 MB hochladen.");
+          const { number, position, birthday, nationality } = values;
+          body = new FormData();
+          body.append("payload", JSON.stringify({...payload, details:{number,position,birthday,nationality}}));
+          body.append("identification", values.identification);
+        }
+        await request("player-account/activate", body);
         clearLink();
         setInfo(invite.change ? "Adresse bestätigt. Melde dich mit der neuen E-Mail an." : "Profil aktiviert. Du kannst dich jetzt anmelden.");
       } else if (profile) {
@@ -115,8 +124,8 @@ export default function PlayerAccount() {
         setProfile(await request("player-account/me", null, auth));
       } else {
         const bytes = new TextEncoder().encode(values.email.trim().toLowerCase() + ":" + values.password);
-        const session = await request("app/auth/login", {}, "Basic " + btoa(String.fromCharCode(...bytes)));
-        if (session?.user?.type !== "player") throw new Error("Bitte ein Spielerkonto verwenden.");
+        const session = await request("app/auth/login?role=player", {}, "Basic " + btoa(String.fromCharCode(...bytes)));
+        if (session?.user?.type !== "player" || !session.token) throw new Error("Bitte ein Spielerkonto verwenden.");
         const bearer = "Bearer " + session.token;
         setProfile(await request("player-account/me", null, bearer));
         setAuth(bearer);
@@ -150,6 +159,13 @@ export default function PlayerAccount() {
       {invite && !invite.change && <>
         <label className="a-field"><span className="a-field__l">Vorname</span><input name="first" autoComplete="given-name" maxLength={80} defaultValue={names[0]} required /></label>
         <label className="a-field"><span className="a-field__l">Nachname</span><input name="last" autoComplete="family-name" maxLength={80} defaultValue={names.slice(1).join(" ")} required /></label>
+      </>}
+      {invite?.registration && <>
+        <label className="a-field"><span className="a-field__l">Geburtsdatum</span><input type="date" name="birthday" autoComplete="bday" min="1940-01-01" max={`${new Date().getFullYear() - 10}-12-31`} required /></label>
+        <label className="a-field"><span className="a-field__l">Nationalität</span><input name="nationality" minLength={2} maxLength={80} required /></label>
+        <label className="a-field"><span className="a-field__l">Position</span><select name="position" required defaultValue=""><option value="" disabled>Bitte auswählen</option><option>Feldspieler</option><option>Tormann</option></select></label>
+        <label className="a-field"><span className="a-field__l">Rückennummer</span><input type="number" name="number" min="1" max="99" required /></label>
+        <label className="a-field"><span className="a-field__l">Ausweis · JPG, PNG oder PDF bis 10 MB</span><input type="file" name="identification" accept="image/jpeg,image/png,application/pdf" required /></label>
       </>}
       {!invite && <label className="a-field"><span className="a-field__l">E-Mail</span><input type="email" name="email" autoComplete="email" defaultValue={profile?.email || email} required /></label>}
       {(profile || (invite && !invite.change)) && <label className="a-field"><span className="a-field__l">Telefon</span><input name="phone" type="tel" autoComplete="tel" placeholder="+43 660 1234567" defaultValue={profile?.phone} required /></label>}
